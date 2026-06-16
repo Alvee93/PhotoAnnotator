@@ -3,11 +3,20 @@
 #include <stdio.h>
 #include <QEventLoop>
 using namespace std;
+/** @brief Construct the DayLightClass object with the given parent. */
 DayLightClass::DayLightClass(QObject *parent) : QObject(parent)
 {
 
 }
 
+/**
+ * @brief Classify the daylight phase at a location and time.
+ * @param map_lat  Latitude in decimal degrees.
+ * @param map_long Longitude in decimal degrees.
+ * @param p_date   Capture timestamp in EXIF form "YYYY:MM:DD HH:MM:SS".
+ * @return One of Sunrise/Morning/Noon/Afternoon/Sunset/Dusk/Night, or
+ *         "N/A" if the HTTP request fails. Blocks until the HTTP call returns.
+ */
 QString DayLightClass::getDayLight(double map_lat, double map_long, string p_date)
 {
     // Normalise the EXIF timestamp, then split out the date (for the API query)
@@ -92,6 +101,11 @@ QString DayLightClass::getDayLight(double map_lat, double map_long, string p_dat
 
 }
 
+/**
+ * @brief Reformat an EXIF "YYYY:MM:DD HH:MM:SS" string to "YYYY-MM-DD:HH".
+ * @param org_date Original EXIF date/time string.
+ * @return Reformatted string used as the date parameter for the sunrise-sunset API.
+ */
 string DayLightClass::convertDate(string org_date)
 {
     // EXIF dates use ':' separators ("YYYY:MM:DD HH:MM:SS"); slice out the

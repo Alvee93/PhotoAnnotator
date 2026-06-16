@@ -459,6 +459,11 @@ int easyexif::EXIFInfo::parseFrom(const unsigned char *buf, unsigned len) {
   return parseFromEXIFSegment(buf + offs, len - offs);
 }
 
+/**
+ * @brief Parse EXIF data from a std::string containing a JPEG image.
+ * @param data String view of the raw JPEG bytes.
+ * @return PARSE_EXIF_SUCCESS (0) on success, or a PARSE_EXIF_ERROR_* code.
+ */
 int easyexif::EXIFInfo::parseFrom(const string &data) {
   return parseFrom(
       reinterpret_cast<const unsigned char *>(data.data()), static_cast<unsigned>(data.length()));
@@ -857,6 +862,7 @@ int easyexif::EXIFInfo::parseFromEXIFSegment(const unsigned char *buf,
   return PARSE_EXIF_SUCCESS;
 }
 
+/** @brief Reset all data members to their default (zero/empty) values. */
 void easyexif::EXIFInfo::clear() {
   // Strings
   ImageDescription = "";

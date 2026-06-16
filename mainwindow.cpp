@@ -36,6 +36,13 @@ std::string DateTime;
 // WHERE clause that drives the results list.
 QString comboMake, comboDaylight, comboWeather, comboLocation, comboPerson, comboEvent;
 
+/**
+ * @brief Construct the main window, set up file-browser models and initialise the UI.
+ *
+ * Creates the directory and file-browser models rooted at C:/, applies image
+ * file filters, ensures the database table exists, and populates the filter
+ * combo boxes.
+ */
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -70,6 +77,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->textEdit_device_code->setVisible(false);
 }
 
+/** @brief Destructor; frees the directory/file models and the generated UI. */
 MainWindow::~MainWindow()
 {
     delete dirModel;
@@ -486,6 +494,13 @@ void MainWindow::on_listView_2_activated(const QModelIndex &index)
     ui->tableView_2->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft);
 }
 
+/**
+ * @brief Parse the "datetime,latitude,longitude," string into file-scope globals.
+ *
+ * Splits on commas and stores the three tokens into the DateTime, Glat and
+ * Glong globals, which are subsequently used by the map and calendar features.
+ * @param s Comma-terminated string produced by DbManager::getDatetimeLatLongData().
+ */
 void MainWindow::extractDatetimeLatLongData(string s)
 {
     string delimiter = ",";
@@ -550,6 +565,7 @@ void MainWindow::on_comboBox_make_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the daylight filter and refresh the results list. */
 void MainWindow::on_comboBox_daylight_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for daylights
@@ -559,6 +575,7 @@ void MainWindow::on_comboBox_daylight_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the weather filter and refresh the results list. */
 void MainWindow::on_comboBox_weather_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for weathers
@@ -568,6 +585,7 @@ void MainWindow::on_comboBox_weather_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the location filter and refresh the results list. */
 void MainWindow::on_comboBox_location_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for locations
@@ -577,6 +595,7 @@ void MainWindow::on_comboBox_location_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the person filter and refresh the results list. */
 void MainWindow::on_comboBox_person_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for persons
@@ -586,6 +605,7 @@ void MainWindow::on_comboBox_person_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the event filter and refresh the results list. */
 void MainWindow::on_comboBox_event_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for events

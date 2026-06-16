@@ -6,11 +6,19 @@ using namespace std;
 // key.
 QString api_key = "_api_key_";
 
+/** @brief Construct the GmapClass object with the given parent. */
 GmapClass::GmapClass(QObject *parent) : QObject(parent)
 {
 
 }
 
+/**
+ * @brief Reverse-geocode GPS coordinates into a formatted address.
+ * @param map_lat  Latitude in decimal degrees.
+ * @param map_long Longitude in decimal degrees.
+ * @return The formatted_address of the first API result, or "N/A" on failure.
+ *         Blocks until the HTTP call returns.
+ */
 QString GmapClass::getAddress(double map_lat, double map_long)
 {
     // Format the coordinates with 15 fixed decimals so no precision is lost in

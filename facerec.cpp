@@ -7,10 +7,20 @@ Ptr<FaceRecognizer> model = createLBPHFaceRecognizer();
 bool model_loaded = false;
 Mat pred_image;
 
+/** @brief Construct the FaceRec object and prepare the LBPH recognizer. */
 FaceRec::FaceRec()
 {
 }
 
+/**
+ * @brief Detect and identify faces in the given image.
+ *
+ * Uses a Haar cascade for face detection and the pre-trained LBPH model
+ * (faces.yml) for recognition. Also annotates an internal copy of the image
+ * with bounding boxes and name labels, retrievable via predictedImage().
+ * @param pic Input BGR image as an OpenCV Mat.
+ * @return One name per detected face; empty vector if no faces are found.
+ */
 vector<QString> FaceRec::predictFaces(Mat pic)
 {
     vector<QString> persons;
@@ -93,6 +103,11 @@ vector<QString> FaceRec::predictFaces(Mat pic)
     return persons;
 }
 
+/**
+ * @brief Return the image annotated by the most recent predictFaces() call.
+ * @return Mat with bounding boxes and name labels drawn, or an empty Mat if
+ *         predictFaces() has not yet been called.
+ */
 Mat FaceRec::predictedImage()
 {
     return pred_image;

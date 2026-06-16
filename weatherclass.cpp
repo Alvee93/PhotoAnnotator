@@ -6,11 +6,21 @@
 // key for weather lookups to succeed.
 QString api_key = "_api_key_";
 
+/** @brief Construct the WeatherClass object with the given parent. */
 WeatherClass::WeatherClass(QObject *parent) : QObject(parent)
 {
 
 }
 
+/**
+ * @brief Fetch the historical weather description for a location and time.
+ * @param map_lat  Latitude in decimal degrees.
+ * @param map_long Longitude in decimal degrees.
+ * @param p_date   Capture timestamp in EXIF form "YYYY:MM:DD HH:MM:SS".
+ * @return Weather description string, "N/A" on request failure, or a notice
+ *         when the date predates data the free API exposes. Blocks until the
+ *         HTTP call returns.
+ */
 QString WeatherClass::getWeather(double map_lat, double map_long, string p_date)
 {
     // This string will contain weather info
@@ -79,6 +89,14 @@ QString WeatherClass::getWeather(double map_lat, double map_long, string p_date)
     return weather_qStr;
 }
 
+/**
+ * @brief Build the start and end hour window for the Weatherbit hourly-history API.
+ *
+ * Parses the EXIF timestamp and returns the capture hour and capture+1h
+ * concatenated as two "YYYY-MM-DD:HH" strings for the start_date/end_date params.
+ * @param org_date EXIF timestamp in "YYYY:MM:DD HH:MM:SS" format.
+ * @return Two consecutive "YYYY-MM-DD:HH" strings concatenated (start then end).
+ */
 string WeatherClass::convertDate(string org_date)
 {
     // Parse the EXIF "YYYY:MM:DD HH:MM:SS" timestamp and return a one-hour

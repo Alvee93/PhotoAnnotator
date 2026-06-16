@@ -2,6 +2,12 @@
 
 #include <QApplication>
 
+/**
+ * @brief Application entry point.
+ *
+ * Enables High-DPI scaling, creates the QApplication, shows the main window,
+ * and starts the Qt event loop.
+ */
 int main(int argc, char *argv[])
 {
     // High-DPI scaling must be requested before the QApplication instance is
