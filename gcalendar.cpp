@@ -1,18 +1,31 @@
 #include "gcalendar.h"
 
 using namespace std;
+
+// OAuth credentials and per-session flow state, shared across the GCalendar
+// methods. The "_client_id_"/"_client_secret_" placeholders must be replaced
+// with real OAuth client credentials for the calendar integration to work.
 QString client_id="_client_id_";
 QString client_secret="_client_secret_";
-QString device_code;
-QString user_code;
-QString grant_type = "http://oauth.net/grant_type/device/1.0";
-QString access_token;
+QString device_code;        // device code from gLogin(), redeemed by getAccessToken()
+QString user_code;          // code the user enters at google.com/device
+QString grant_type = "http://oauth.net/grant_type/device/1.0";   // OAuth device grant
+QString access_token;       // bearer token cached by getAccessToken()
 
+/** @brief Construct the GCalendar object. */
 GCalendar::GCalendar()
 {
 
 }
 
+/**
+ * @brief Start OAuth 2.0 device authorisation — Step 1.
+ *
+ * Posts to Google's device-code endpoint and caches the returned device_code
+ * and user_code in file-scope globals for use by getAccessToken().
+ * @return The user_code to display to the user (entered at google.com/device),
+ *         or an empty string on failure.
+ */
 QString GCalendar::gLogin()
 {
     // Just to ignore the logged ssl warnings
@@ -61,6 +74,13 @@ QString GCalendar::gLogin()
     return user_code;
 }
 
+/**
+ * @brief Exchange the cached device code for an OAuth access token — Step 3.
+ *
+ * Polls Google's token endpoint with the device_code obtained from gLogin()
+ * and stores the resulting bearer token in the access_token global.
+ * Must be called after the user has completed device authorisation.
+ */
 void GCalendar::getAccessToken()
 {
     // Just to ignore the logged ssl warnings
@@ -103,6 +123,13 @@ void GCalendar::getAccessToken()
     eventLoop.quit();
 }
 
+/**
+ * @brief Return the first calendar event summary for the given date — Step 4.
+ * @param date Date in "YYYY-MM-DD" format.
+ * @return Summary of the first event on that day, or "N/A" if there are no
+ *         events, the date is invalid/empty, or the request fails. Blocks
+ *         until the HTTP call returns.
+ */
 QString GCalendar::getEvent(QString date)
 {
     if(date == "N/A" || date.isEmpty())
@@ -121,7 +148,10 @@ QString GCalendar::getEvent(QString date)
     QNetworkAccessManager mgr;
     QObject::connect(&mgr, SIGNAL(finished(QNetworkReply*)), &eventLoop, SLOT(quit()));
 
-    // The HTTP request
+    // Query the primary calendar for events spanning the whole given day.
+    // The percent-encoded bounds are 00:00:00 and 23:59:59 at a fixed +06:00
+    // offset (UTC+06:00 is hard-coded here, matching the rest of the app), and
+    // fields=items/summary trims the response to just the event titles.
     QUrl api_endpoint = QString("https://www.googleapis.com/calendar/v3/calendars/primary/events?"
                                     "timeMax=" + date + "T23%3A59%3A59%2B06%3A00&timeMin=" + date + "T00%3A00%3A00%2B06%3A00&fields=items%2Fsummary");
     QNetworkRequest networkRequest(api_endpoint);

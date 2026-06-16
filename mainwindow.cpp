@@ -1,22 +1,48 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+// ---------------------------------------------------------------------------
+// File-scope state shared across the window's slots.
+//
+// These globals act as simple session state for a single-window app: the
+// helper objects are effectively singletons reused for every request, and the
+// QString/double variables carry the "currently selected" values between the
+// EXIF extraction, the combo-box filters and the map/event lookups.
+// ---------------------------------------------------------------------------
+
+// folderPath        - directory currently shown in the file list view.
+// absFilePath       - image selected in the Browse tab (target of "Add to Library").
+// listView_2_image  - image selected in the Library results list (target of "Remove").
 QString folderPath, absFilePath, listView_2_image = "";
+
+// SQLite file lives in the working directory; opened once for the process.
 static const QString db_path = "m_managerV04.sqlite";
 DbManager db(db_path);
 
+// Helper objects, instantiated once and reused for every annotation request.
 DayLightClass dl_obj;
 WeatherClass weather_obj;
 GmapClass gmap_obj;
 GCalendar gc_obj;
 FaceRec face_obj;
 
+// Latitude/longitude of the image being inspected; 0/0 means "no GPS data".
 double Glat=0, Glong=0;
 
+// Capture timestamp of the image being inspected (EXIF "YYYY:MM:DD HH:MM:SS").
 std::string DateTime;
 
+// Last selected value of each library filter combo box; combined into the
+// WHERE clause that drives the results list.
 QString comboMake, comboDaylight, comboWeather, comboLocation, comboPerson, comboEvent;
 
+/**
+ * @brief Construct the main window, set up file-browser models and initialise the UI.
+ *
+ * Creates the directory and file-browser models rooted at C:/, applies image
+ * file filters, ensures the database table exists, and populates the filter
+ * combo boxes.
+ */
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -51,6 +77,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->textEdit_device_code->setVisible(false);
 }
 
+/** @brief Destructor; frees the directory/file models and the generated UI. */
 MainWindow::~MainWindow()
 {
     delete dirModel;
@@ -111,7 +138,9 @@ void MainWindow::on_pushButton_clicked()
         {
             ui -> tabWidget->setCurrentIndex(1);
 
-            // here the exif extractor will perform its work!!!
+            // First encounter: run the full extraction pipeline. If the image is
+            // already in the library, skip the (slow, network-bound) extraction
+            // and just reload the previously stored annotations.
             if(!db.imgExists(absFilePath)) {
                 ui->statusbar->showMessage("Collecting and extracting info, please wait...", 2000);
                 extract_exif(absFilePath);
@@ -127,7 +156,9 @@ void MainWindow::on_pushButton_clicked()
                 ui->textEdit_event->setText(db.getEventFromPath(absFilePath));
             }
 
-            // Rotate the image according to the orientation
+            // Rotate the preview to compensate for the camera's EXIF orientation.
+            // Only orientation 6 (rotated 90° CW in the sensor) is corrected here;
+            // every other value is shown as-is.
             QMatrix rm;
             QSqlQuery rotation_query = db.getOrientationFromPath(absFilePath);
             bool success_r = rotation_query.exec();
@@ -173,6 +204,9 @@ void MainWindow::on_pushButton_update_clicked()
     QString person_tag = ui->textEdit_person->toPlainText();
     QString event = ui->textEdit_event->toPlainText();
 
+    // Bitwise & (not &&) is intentional: it does not short-circuit, so every
+    // field is written even if an earlier update fails. The combined result is
+    // true only when all five updates succeed.
     if(db.setPersonFromPath(person_tag, absFilePath)
             & db.setDaylightFromPath(daylight, absFilePath)
             & db.setWeatherFromPath(weather, absFilePath)
@@ -226,7 +260,8 @@ void MainWindow::show_image_result()
     ui->statusbar->showMessage("Total items = " + QString(modal->rowCount()), 4000);
 }
 
-/* This function popilates the comboBox_make with 'make' information */
+/* Refreshes every library filter combo box (make, daylight, weather, location,
+   person, event) with the distinct values currently present in the database. */
 void MainWindow::show_allComboBoxes()
 {
     // Get all makes from db
@@ -302,12 +337,17 @@ void MainWindow::show_allComboBoxes()
     ui->comboBox_event->setModel(modal_e);
 }
 
-/* This function extracts the Exif information from image and stores them in db */
+/* Reads the whole image into memory, parses its EXIF block, derives the extra
+   attributes and persists one row for the image.
+
+   Note: the daylight/weather/location lookups below are blocking network calls
+   made on the GUI thread, so this function can stall the UI until they return. */
 void MainWindow::extract_exif(QString imgPath)
 {
     QByteArray ba = imgPath.toLatin1();
     const char *temp = ba.data();
 
+    // Slurp the entire file into a heap buffer for the in-memory EXIF parser.
     FILE *fp = fopen(temp,"rb");// binPix; ;
 
     fseek(fp, 0, SEEK_END);
@@ -342,6 +382,7 @@ void MainWindow::extract_exif(QString imgPath)
     QString o_datetime = result.DateTimeOriginal.c_str();
     QString d_datetime = result.DateTimeDigitized.c_str();
     QString subsecond = result.SubSecTimeOriginal.c_str();
+    // Store exposure as the shutter-speed denominator (e.g. 0.004s -> 250 for "1/250s").
     int exposure = 1.0 / result.ExposureTime;
     double f_stop = result.FNumber;
     int iso = result.ISOSpeedRatings;
@@ -453,12 +494,22 @@ void MainWindow::on_listView_2_activated(const QModelIndex &index)
     ui->tableView_2->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft);
 }
 
+/**
+ * @brief Parse the "datetime,latitude,longitude," string into file-scope globals.
+ *
+ * Splits on commas and stores the three tokens into the DateTime, Glat and
+ * Glong globals, which are subsequently used by the map and calendar features.
+ * @param s Comma-terminated string produced by DbManager::getDatetimeLatLongData().
+ */
 void MainWindow::extractDatetimeLatLongData(string s)
 {
     string delimiter = ",";
     size_t pos = 0;
     string token;
     int i=1;
+    // The source string is "datetime,latitude,longitude," — every field, the
+    // last one included, is terminated by a comma, so this find/erase loop
+    // yields exactly three tokens (indexed 1..3 below).
     while ((pos = s.find(delimiter)) != std::string::npos) {
 
         token = s.substr(0, pos);
@@ -505,7 +556,7 @@ void MainWindow::updateListViewResult()
 }
 
 /* Shows the (paths of) images on listView_2 depending on what is selected on the comboBox_make for camera_make */
-void MainWindow::on_comboBox_make_currentIndexChanged(const QString &arg1) //const QString &arg1
+void MainWindow::on_comboBox_make_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for makes
     comboMake = ui->comboBox_make->currentText();
@@ -514,6 +565,7 @@ void MainWindow::on_comboBox_make_currentIndexChanged(const QString &arg1) //con
     updateListViewResult();
 }
 
+/** @brief Update the daylight filter and refresh the results list. */
 void MainWindow::on_comboBox_daylight_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for daylights
@@ -523,6 +575,7 @@ void MainWindow::on_comboBox_daylight_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the weather filter and refresh the results list. */
 void MainWindow::on_comboBox_weather_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for weathers
@@ -532,6 +585,7 @@ void MainWindow::on_comboBox_weather_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the location filter and refresh the results list. */
 void MainWindow::on_comboBox_location_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for locations
@@ -541,6 +595,7 @@ void MainWindow::on_comboBox_location_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the person filter and refresh the results list. */
 void MainWindow::on_comboBox_person_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for persons
@@ -550,6 +605,7 @@ void MainWindow::on_comboBox_person_currentIndexChanged(const QString &arg1)
     updateListViewResult();
 }
 
+/** @brief Update the event filter and refresh the results list. */
 void MainWindow::on_comboBox_event_currentIndexChanged(const QString &arg1)
 {
     // Get all image-paths from db for events
@@ -567,7 +623,9 @@ void MainWindow::on_pushButton_glogin_clicked()
     ui->textEdit_device_code->setVisible(true);
     ui->textEdit_device_code->setText(user_code);
 
-    // WebView Portion
+    // Open Google's device-authorization page in the embedded browser so the
+    // user can enter the code shown above. Google rejects the default
+    // QtWebEngine user agent on this page, so we spoof a desktop Firefox UA.
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     ui->mView_login->setAttribute( Qt::WA_DeleteOnClose );      // delete object on closing or exiting
     QWebEngineProfile::defaultProfile()->setHttpUserAgent("Mozilla/5.0 (X11; Linux x86_64; rv:57.0) Gecko/20100101 Firefox/57.0");
@@ -597,6 +655,8 @@ void MainWindow::on_pushButton_get_event_clicked()
     ui->textEdit_event->setText(g_calendar_event);
 }
 
+/* Runs face recognition on the current image and writes the recognised names,
+   comma-separated, into the person field. */
 void MainWindow::on_pushButton_get_person_clicked()
 {
     QPixmap pix(absFilePath);
@@ -614,6 +674,7 @@ void MainWindow::on_pushButton_get_person_clicked()
     ui->textEdit_person->setText(QString::fromStdString(persons));
 }
 
+/* Opens the license/about dialog. */
 void MainWindow::on_pushButton_2_clicked()
 {
     QApplication::setAttribute(Qt::AA_DisableWindowContextHelpButton);

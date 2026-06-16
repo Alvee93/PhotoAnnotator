@@ -3,14 +3,24 @@
 #include <stdio.h>
 #include <QEventLoop>
 using namespace std;
+/** @brief Construct the DayLightClass object with the given parent. */
 DayLightClass::DayLightClass(QObject *parent) : QObject(parent)
 {
 
 }
 
+/**
+ * @brief Classify the daylight phase at a location and time.
+ * @param map_lat  Latitude in decimal degrees.
+ * @param map_long Longitude in decimal degrees.
+ * @param p_date   Capture timestamp in EXIF form "YYYY:MM:DD HH:MM:SS".
+ * @return One of Sunrise/Morning/Noon/Afternoon/Sunset/Dusk/Night, or
+ *         "N/A" if the HTTP request fails. Blocks until the HTTP call returns.
+ */
 QString DayLightClass::getDayLight(double map_lat, double map_long, string p_date)
 {
-    // This is done by Current_Status below qstring
+    // Normalise the EXIF timestamp, then split out the date (for the API query)
+    // and the capture hour (bucketed into a phase once the sun times are known).
     string convDate = convertDate(p_date);
     string p_date_only = convDate.substr(0, 10);
     string current_time_hour = convDate.substr(11, 2);
@@ -41,11 +51,15 @@ QString DayLightClass::getDayLight(double map_lat, double map_long, string p_dat
         QJsonDocument document = QJsonDocument::fromJson(jsonData);
         QJsonObject object = document.object();
 
+        // The API reports event times in UTC (formatted=0). We take just the
+        // hour field and add 6 to shift it into local time: the app assumes a
+        // fixed UTC+06:00 timezone, so results are only correct for that region.
         QJsonObject object2 = object.value("results").toObject(); //day_length
         int DLSunrise = stoi(object2.value("sunrise").toString().toStdString().substr(11, 2)) - (12+6);
         int DLSunset = stoi(object2.value("sunset").toString().toStdString().substr(11, 2)) + (0+6);
         int DLNoon = stoi(object2.value("solar_noon").toString().toStdString().substr(11, 2)) + (0+6);
 
+        // Bucket the (local) capture hour relative to the sun-event boundaries.
         int Current_Time = stoi(current_time_hour);
 
         if (Current_Time == DLSunrise){
@@ -87,8 +101,15 @@ QString DayLightClass::getDayLight(double map_lat, double map_long, string p_dat
 
 }
 
+/**
+ * @brief Reformat an EXIF "YYYY:MM:DD HH:MM:SS" string to "YYYY-MM-DD:HH".
+ * @param org_date Original EXIF date/time string.
+ * @return Reformatted string used as the date parameter for the sunrise-sunset API.
+ */
 string DayLightClass::convertDate(string org_date)
 {
+    // EXIF dates use ':' separators ("YYYY:MM:DD HH:MM:SS"); slice out the
+    // fields by fixed offset and re-emit as "YYYY-MM-DD:HH".
     string token_year, token_month, token_day, token_hour;
 
     token_year = org_date.substr(0, 4);

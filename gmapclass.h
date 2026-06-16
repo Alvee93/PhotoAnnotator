@@ -26,11 +26,25 @@
 #include <iomanip>
 
 
+/**
+ * @brief Reverse-geocodes GPS coordinates into a human-readable place name.
+ *
+ * Wraps the Google Geocoding API, requesting the administrative_area_level_2
+ * result type (roughly district/county granularity).
+ */
 class GmapClass : public QObject
 {
     Q_OBJECT
 public:
     explicit GmapClass(QObject *parent = 0);
+
+    /**
+     * @brief Resolve coordinates to a formatted address.
+     * @param map_lat  Latitude in decimal degrees.
+     * @param map_long Longitude in decimal degrees.
+     * @return The formatted_address of the first result, or "N/A" on failure.
+     *         Blocks until the HTTP call returns.
+     */
     QString getAddress(double map_lat, double map_long);
     //void showMap(double map_lat, double map_long);
 

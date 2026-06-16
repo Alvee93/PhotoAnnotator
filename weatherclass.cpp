@@ -2,19 +2,32 @@
 
 #include <QApplication>
 
+// Weatherbit API key. The "_api_key_" placeholder must be replaced with a real
+// key for weather lookups to succeed.
 QString api_key = "_api_key_";
 
+/** @brief Construct the WeatherClass object with the given parent. */
 WeatherClass::WeatherClass(QObject *parent) : QObject(parent)
 {
 
 }
 
+/**
+ * @brief Fetch the historical weather description for a location and time.
+ * @param map_lat  Latitude in decimal degrees.
+ * @param map_long Longitude in decimal degrees.
+ * @param p_date   Capture timestamp in EXIF form "YYYY:MM:DD HH:MM:SS".
+ * @return Weather description string, "N/A" on request failure, or a notice
+ *         when the date predates data the free API exposes. Blocks until the
+ *         HTTP call returns.
+ */
 QString WeatherClass::getWeather(double map_lat, double map_long, string p_date)
 {
     // This string will contain weather info
     QString weather_qStr;
 
-    // Parsing date info
+    // convertDate() returns the start and end timestamps concatenated, each a
+    // fixed-width 13-char "YYYY-MM-DD:HH"; split them back apart by offset.
     string convDate = convertDate(p_date);
     string convDate_start = convDate.substr(0, 13);
     string convDate_end = convDate.substr(13, 13);
@@ -76,8 +89,19 @@ QString WeatherClass::getWeather(double map_lat, double map_long, string p_date)
     return weather_qStr;
 }
 
+/**
+ * @brief Build the start and end hour window for the Weatherbit hourly-history API.
+ *
+ * Parses the EXIF timestamp and returns the capture hour and capture+1h
+ * concatenated as two "YYYY-MM-DD:HH" strings for the start_date/end_date params.
+ * @param org_date EXIF timestamp in "YYYY:MM:DD HH:MM:SS" format.
+ * @return Two consecutive "YYYY-MM-DD:HH" strings concatenated (start then end).
+ */
 string WeatherClass::convertDate(string org_date)
 {
+    // Parse the EXIF "YYYY:MM:DD HH:MM:SS" timestamp and return a one-hour
+    // window as two concatenated "YYYY-MM-DD:HH" strings (start, then start+1h)
+    // for the Weatherbit start_date/end_date parameters.
     string token_year, token_month, token_day, token_hour;
 
     token_year = org_date.substr(0, 4);

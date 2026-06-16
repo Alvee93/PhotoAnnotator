@@ -4,6 +4,10 @@
 #include <QSqlRecord>
 #include <QDebug>
 
+/**
+ * @brief Open the SQLite database at path, creating the file if it doesn't exist.
+ * @param path Absolute path to the SQLite database file.
+ */
 DbManager::DbManager(const QString &path)
 {
     m_db = QSqlDatabase::addDatabase("QSQLITE");
@@ -19,6 +23,7 @@ DbManager::DbManager(const QString &path)
     }
 }
 
+/** @brief Close the database connection. */
 DbManager::~DbManager()
 {
     if (m_db.isOpen())
@@ -27,13 +32,24 @@ DbManager::~DbManager()
     }
 }
 
+/** @brief Return true if the underlying database connection is currently open. */
 bool DbManager::isOpen() const
 {
     return m_db.isOpen();
 }
 
+/**
+ * @brief Create the images table if it does not already exist.
+ *
+ * Safe to call on every startup; a pre-existing table causes the CREATE to
+ * fail silently. The return value is not a reliable success indicator.
+ * @return Always false in the current implementation.
+ */
 bool DbManager::createTable()
 {
+    // Called on every start-up. The CREATE simply fails (and is logged) when the
+    // table already exists, so `success` is left false; the return value is not a
+    // reliable indicator of whether the schema is present.
     bool success = false;
 
     QSqlQuery query;
@@ -54,6 +70,13 @@ bool DbManager::createTable()
     return success;
 }
 
+/**
+ * @brief Insert a fully-populated image record into the database.
+ *
+ * No-op if the image path is empty or already present (idempotent re-adds).
+ * @param img Absolute path of the image; used as the primary identifier.
+ * @return 1 on a successful insert, 0 on failure or duplicate.
+ */
 int DbManager::addImg(const QString& img, const QString& make, const QString& model, const QString& software, const int& bps, const int& width, const int& height, const QString& description, const int& orientation, const QString& copyright, const QString& datetime, const QString& o_datetime, const QString& d_datetime, const QString& subsecond, const int& exposure, const double& f_stop, const int& iso, const double& s_distance, const double& e_bias, const int& flash, const int& metering_mode, const double& focal_length, const double& focal_length_35mm, const double& latitude, const double& longitude, const double& altitude, const double& min_focal_length, const double& max_focal_length, const double& min_f_stop, const double& max_f_stop,const QString& lens_make, const QString& lens_model, QString daylight_status, QString weather_status, QString location, QString person_tags, QString event)
 {
     bool success = false;
@@ -123,6 +146,11 @@ int DbManager::addImg(const QString& img, const QString& make, const QString& mo
     return success;
 }
 
+/**
+ * @brief Check whether an image is already present in the database.
+ * @param img Image path to check.
+ * @return true if a row with that path exists, false otherwise.
+ */
 bool DbManager::imgExists(const QString& img) const
 {
     bool exists = false;
@@ -146,6 +174,11 @@ bool DbManager::imgExists(const QString& img) const
     return exists;
 }
 
+/**
+ * @brief Delete the record for a given image from the database.
+ * @param img Path of the image to remove.
+ * @return true if the row was deleted, false if it did not exist or the query failed.
+ */
 bool DbManager::removeImg(const QString& img)
 {
     bool success = false;
@@ -170,6 +203,7 @@ bool DbManager::removeImg(const QString& img)
     return success;
 }
 
+/** @brief Print all stored image paths to the debug output. */
 void DbManager::printAllImages() const
 {
     qDebug() << "Images in db:";
@@ -182,6 +216,11 @@ void DbManager::printAllImages() const
     }
 }
 
+/**
+ * @brief Fetch all stored metadata fields for a single image.
+ * @param image_path Path identifying the image.
+ * @return Executed query with one row of all metadata columns.
+ */
 QSqlQuery DbManager::getAllData(QString image_path)
 {
     QSqlQuery query2;
@@ -205,6 +244,10 @@ QSqlQuery DbManager::getAllData(QString image_path)
     return query2;
 }
 
+/**
+ * @brief Return distinct camera makes present in the library.
+ * @return Executed query yielding one column of DISTINCT make values.
+ */
 QSqlQuery DbManager::getAllMakes()
 {
     QSqlQuery query;
@@ -222,6 +265,10 @@ QSqlQuery DbManager::getAllMakes()
     return query;
 }
 
+/**
+ * @brief Return distinct daylight phases present in the library.
+ * @return Executed query yielding one column of DISTINCT daylight_status values.
+ */
 QSqlQuery DbManager::getAllDaylights()
 {
     QSqlQuery query;
@@ -239,6 +286,10 @@ QSqlQuery DbManager::getAllDaylights()
     return query;
 }
 
+/**
+ * @brief Return distinct weather descriptions present in the library.
+ * @return Executed query yielding one column of DISTINCT weather_status values.
+ */
 QSqlQuery DbManager::getAllWeathers()
 {
     QSqlQuery query;
@@ -256,6 +307,10 @@ QSqlQuery DbManager::getAllWeathers()
     return query;
 }
 
+/**
+ * @brief Return distinct locations present in the library.
+ * @return Executed query yielding one column of DISTINCT location values.
+ */
 QSqlQuery DbManager::getAllLocations()
 {
     QSqlQuery query;
@@ -273,6 +328,10 @@ QSqlQuery DbManager::getAllLocations()
     return query;
 }
 
+/**
+ * @brief Return distinct person tags present in the library.
+ * @return Executed query yielding one column of DISTINCT person_tags values.
+ */
 QSqlQuery DbManager::getAllPersons()
 {
     QSqlQuery query;
@@ -290,6 +349,10 @@ QSqlQuery DbManager::getAllPersons()
     return query;
 }
 
+/**
+ * @brief Return distinct events present in the library.
+ * @return Executed query yielding one column of DISTINCT event values.
+ */
 QSqlQuery DbManager::getAllEvents()
 {
     QSqlQuery query;
@@ -307,6 +370,12 @@ QSqlQuery DbManager::getAllEvents()
     return query;
 }
 
+/**
+ * @brief Fetch capture time and GPS coordinates for one image as a flat string.
+ * @param image_path Path identifying the image.
+ * @return The string "o_datetime,latitude,longitude," (trailing comma after each
+ *         field); parsed by MainWindow::extractDatetimeLatLongData().
+ */
 string DbManager::getDatetimeLatLongData(QString image_path)
 {
     QSqlQuery query2;
@@ -333,10 +402,19 @@ string DbManager::getDatetimeLatLongData(QString image_path)
     return raw_data;
 }
 
+/**
+ * @brief Find image paths matching a combination of attribute filters.
+ *
+ * Each non-empty argument adds an equality clause; empty arguments are ignored,
+ * so passing all-empty returns every image in the library.
+ * @return Executed query yielding the path column for every matching image.
+ */
 QSqlQuery DbManager::getPathsFromAttributes(QString make, QString daylight, QString weather, QString location, QString person, QString event)
 {
     QSqlQuery query;
     bool success = false;
+    // "WHERE 1 = 1" is a no-op clause that lets each optional filter below be
+    // appended uniformly as " AND ..." without special-casing the first one.
     QString query_text = "SELECT path FROM images WHERE 1 = 1";
 
     if(!make.isEmpty()) query_text += " AND make = (:make)";
@@ -369,6 +447,11 @@ QSqlQuery DbManager::getPathsFromAttributes(QString make, QString daylight, QStr
     return query;
 }
 
+/**
+ * @brief Fetch the EXIF orientation value for a single image.
+ * @param image_path Path identifying the image.
+ * @return Executed query yielding the orientation column.
+ */
 QSqlQuery DbManager::getOrientationFromPath(QString image_path)
 {
     QSqlQuery query;
@@ -389,6 +472,11 @@ QSqlQuery DbManager::getOrientationFromPath(QString image_path)
     return query;
 }
 
+/**
+ * @brief Get the stored daylight phase for a single image.
+ * @param image_path Path identifying the image.
+ * @return daylight_status value, or "N/A" if the image is not found.
+ */
 QString DbManager::getDaylightFromPath(QString image_path)
 {
     QSqlQuery query;
@@ -414,6 +502,11 @@ QString DbManager::getDaylightFromPath(QString image_path)
     return "N/A";
 }
 
+/**
+ * @brief Get the stored weather description for a single image.
+ * @param image_path Path identifying the image.
+ * @return weather_status value, or "N/A" if the image is not found.
+ */
 QString DbManager::getWeatherFromPath(QString image_path)
 {
     QSqlQuery query;
@@ -439,6 +532,11 @@ QString DbManager::getWeatherFromPath(QString image_path)
     return "N/A";
 }
 
+/**
+ * @brief Get the stored location for a single image.
+ * @param image_path Path identifying the image.
+ * @return location value, or "N/A" if the image is not found.
+ */
 QString DbManager::getLocationFromPath(QString image_path)
 {
     QSqlQuery query;
@@ -464,6 +562,11 @@ QString DbManager::getLocationFromPath(QString image_path)
     return "N/A";
 }
 
+/**
+ * @brief Get the stored person tags for a single image.
+ * @param image_path Path identifying the image.
+ * @return person_tags value, or "N/A" if the image is not found.
+ */
 QString DbManager::getPersonTagsFromPath(QString image_path)
 {
     QSqlQuery query;
@@ -489,6 +592,11 @@ QString DbManager::getPersonTagsFromPath(QString image_path)
     return "N/A";
 }
 
+/**
+ * @brief Get the stored event for a single image.
+ * @param image_path Path identifying the image.
+ * @return event value, or "N/A" if the image is not found.
+ */
 QString DbManager::getEventFromPath(QString image_path)
 {
     QSqlQuery query;
@@ -514,6 +622,12 @@ QString DbManager::getEventFromPath(QString image_path)
     return "N/A";
 }
 
+/**
+ * @brief Update the daylight phase for a single image.
+ * @param daylight    New daylight_status value.
+ * @param image_path  Path identifying the row to update.
+ * @return true if the UPDATE executed successfully.
+ */
 bool DbManager::setDaylightFromPath(QString daylight, QString image_path) const
 {
     QSqlQuery query;
@@ -535,6 +649,12 @@ bool DbManager::setDaylightFromPath(QString daylight, QString image_path) const
     return true;
 }
 
+/**
+ * @brief Update the weather description for a single image.
+ * @param weather     New weather_status value.
+ * @param image_path  Path identifying the row to update.
+ * @return true if the UPDATE executed successfully.
+ */
 bool DbManager::setWeatherFromPath(QString weather, QString image_path)
 {
     QSqlQuery query;
@@ -557,6 +677,12 @@ bool DbManager::setWeatherFromPath(QString weather, QString image_path)
     return true;
 }
 
+/**
+ * @brief Update the location for a single image.
+ * @param location    New location value.
+ * @param image_path  Path identifying the row to update.
+ * @return true if the UPDATE executed successfully.
+ */
 bool DbManager::setLocationFromPath(QString location, QString image_path)
 {
     QSqlQuery query;
@@ -579,6 +705,12 @@ bool DbManager::setLocationFromPath(QString location, QString image_path)
     return true;
 }
 
+/**
+ * @brief Update the person tags for a single image.
+ * @param p_tags      New person_tags value.
+ * @param image_path  Path identifying the row to update.
+ * @return true if the UPDATE executed successfully.
+ */
 bool DbManager::setPersonFromPath(QString p_tags, QString image_path) const
 {
     QSqlQuery query;
@@ -601,6 +733,12 @@ bool DbManager::setPersonFromPath(QString p_tags, QString image_path) const
     return true;
 }
 
+/**
+ * @brief Update the event for a single image.
+ * @param event       New event value.
+ * @param image_path  Path identifying the row to update.
+ * @return true if the UPDATE executed successfully.
+ */
 bool DbManager::setEventFromPath(QString event, QString image_path)
 {
     QSqlQuery query;
@@ -623,6 +761,10 @@ bool DbManager::setEventFromPath(QString event, QString image_path)
     return true;
 }
 
+/**
+ * @brief Delete all image records from the database.
+ * @return true if the DELETE executed successfully.
+ */
 bool DbManager::removeAllImages()
 {
     bool success = false;
