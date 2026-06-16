@@ -1,5 +1,8 @@
 #include "facerec.h"
 
+// Shared recognizer state. `model` is the LBPH face recognizer (loaded from
+// faces.yml on each call); `pred_image` holds the most recently annotated image
+// so it can be retrieved separately via predictedImage().
 Ptr<FaceRecognizer> model = createLBPHFaceRecognizer();
 bool model_loaded = false;
 Mat pred_image;
@@ -14,6 +17,8 @@ vector<QString> FaceRec::predictFaces(Mat pic)
 
     Mat pic_mat = pic;
 
+    // Absolute path to the Haar cascade. This is machine-specific and must point
+    // at a valid haarcascade_frontalface_alt.xml on the build/run machine.
     string classifier = "D:\\Softs\\OpenCV\\opencv24136\\opencv\\sources\\data"
                         "\\haarcascades\\haarcascade_frontalface_alt.xml";
 
@@ -27,12 +32,16 @@ vector<QString> FaceRec::predictFaces(Mat pic)
 
     Mat graySacleFrame;
 
+    // Detection runs on a grayscale copy. detectMultiScale params: scale step
+    // 1.1, 3 min-neighbours, and a 90x90 px minimum face size to drop noise.
     cvtColor(sample_img, graySacleFrame, CV_BGR2GRAY);
     vector<Rect> faces;
     string Pname = "";
     //Mat faces;
     face_cascade.detectMultiScale(graySacleFrame, faces, 1.1, 3, 0, cv::Size(90, 90));
 
+    // Load the trained model, then (re)attach the label->name mapping and write
+    // it back so the names are persisted into faces.yml.
     model->load("faces.yml");
     model_loaded = true;
 
@@ -53,11 +62,12 @@ vector<QString> FaceRec::predictFaces(Mat pic)
             //Crop the roi from grya image
             Mat face = graySacleFrame(face_i);
 
-            //Resizing the cropped image to suit to database image sizes
+            // LBPH compares images of equal size, so each detected face must be
+            // scaled to the same dimensions used for the training samples.
             Mat face_resized;
             cv::resize(face, face_resized, Size(img_width, img_height), 1.0, 1.0, INTER_CUBIC);
 
-            //Recognizing what faces detected
+            // Predict the label; `confidence` is the distance (lower is better).
             int pre_label = -1; double confidence = 0;
             model->predict(face_resized, pre_label, confidence);
 

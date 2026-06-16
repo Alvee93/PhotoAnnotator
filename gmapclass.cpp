@@ -2,6 +2,10 @@
 
 using namespace std;
 
+// Google API key. The "_api_key_" placeholder must be replaced with a real
+// key.
+QString api_key = "_api_key_";
+
 GmapClass::GmapClass(QObject *parent) : QObject(parent)
 {
 
@@ -9,6 +13,8 @@ GmapClass::GmapClass(QObject *parent) : QObject(parent)
 
 QString GmapClass::getAddress(double map_lat, double map_long)
 {
+    // Format the coordinates with 15 fixed decimals so no precision is lost in
+    // the URL (QString::number / default stream formatting would round them).
     ostringstream streamObj1;
     streamObj1 << fixed;
     streamObj1 << setprecision(15);
@@ -34,11 +40,11 @@ QString GmapClass::getAddress(double map_lat, double map_long)
     QNetworkAccessManager mgr;
     QObject::connect(&mgr, SIGNAL(finished(QNetworkReply*)), &eventLoop, SLOT(quit()));
 
-    // The HTTP request
+    // The HTTP request. Note: the Google API key should be supplied via external configuration.
     QNetworkRequest req( QUrl( QString("https://maps.googleapis.com/maps/api/geocode/json?latlng="
                                        + QString::fromStdString(m_lat) + "," + QString::fromStdString(m_long)
                                        +"&result_type=administrative_area_level_2"
-                                        "&key=AIzaSyBysUF3Tsd1ebG5zIHeYJOPiVlD_lUfwSs")));
+                                        "&key=" + api_key)));
     QNetworkReply *addr_reply = mgr.get(req);
     eventLoop.exec(); // blocks stack until "finished()" has been called
 

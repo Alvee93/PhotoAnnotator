@@ -34,6 +34,9 @@ bool DbManager::isOpen() const
 
 bool DbManager::createTable()
 {
+    // Called on every start-up. The CREATE simply fails (and is logged) when the
+    // table already exists, so `success` is left false; the return value is not a
+    // reliable indicator of whether the schema is present.
     bool success = false;
 
     QSqlQuery query;
@@ -337,6 +340,8 @@ QSqlQuery DbManager::getPathsFromAttributes(QString make, QString daylight, QStr
 {
     QSqlQuery query;
     bool success = false;
+    // "WHERE 1 = 1" is a no-op clause that lets each optional filter below be
+    // appended uniformly as " AND ..." without special-casing the first one.
     QString query_text = "SELECT path FROM images WHERE 1 = 1";
 
     if(!make.isEmpty()) query_text += " AND make = (:make)";

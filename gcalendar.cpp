@@ -1,12 +1,16 @@
 #include "gcalendar.h"
 
 using namespace std;
+
+// OAuth credentials and per-session flow state, shared across the GCalendar
+// methods. The "_client_id_"/"_client_secret_" placeholders must be replaced
+// with real OAuth client credentials for the calendar integration to work.
 QString client_id="_client_id_";
 QString client_secret="_client_secret_";
-QString device_code;
-QString user_code;
-QString grant_type = "http://oauth.net/grant_type/device/1.0";
-QString access_token;
+QString device_code;        // device code from gLogin(), redeemed by getAccessToken()
+QString user_code;          // code the user enters at google.com/device
+QString grant_type = "http://oauth.net/grant_type/device/1.0";   // OAuth device grant
+QString access_token;       // bearer token cached by getAccessToken()
 
 GCalendar::GCalendar()
 {
@@ -121,7 +125,10 @@ QString GCalendar::getEvent(QString date)
     QNetworkAccessManager mgr;
     QObject::connect(&mgr, SIGNAL(finished(QNetworkReply*)), &eventLoop, SLOT(quit()));
 
-    // The HTTP request
+    // Query the primary calendar for events spanning the whole given day.
+    // The percent-encoded bounds are 00:00:00 and 23:59:59 at a fixed +06:00
+    // offset (UTC+06:00 is hard-coded here, matching the rest of the app), and
+    // fields=items/summary trims the response to just the event titles.
     QUrl api_endpoint = QString("https://www.googleapis.com/calendar/v3/calendars/primary/events?"
                                     "timeMax=" + date + "T23%3A59%3A59%2B06%3A00&timeMin=" + date + "T00%3A00%3A00%2B06%3A00&fields=items%2Fsummary");
     QNetworkRequest networkRequest(api_endpoint);
