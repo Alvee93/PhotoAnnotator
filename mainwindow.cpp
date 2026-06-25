@@ -80,6 +80,12 @@ MainWindow::MainWindow(QWidget *parent)
 /** @brief Destructor; frees the directory/file models and the generated UI. */
 MainWindow::~MainWindow()
 {
+    if(ui && ui->mView_login)
+    {
+        ui->mView_login->stop();
+        ui->mView_login->setHtml("");
+    }
+
     delete dirModel;
     delete fileModel;
     delete ui;
@@ -653,6 +659,18 @@ void MainWindow::on_pushButton_get_event_clicked()
 
     QString g_calendar_event = gc_obj.getEvent(date);
     ui->textEdit_event->setText(g_calendar_event);
+}
+
+// Convert a QPixMap to a 3-channel BGR cv::Mat for OpenCV.
+static cv::Mat QPixmapToCvMat(const QPixmap &pixmap)
+{
+	QImage img = pixmap.toImage().convertToFormat(QImage::Format_RGB888);
+    cv::Mat rgb(img.height(), img.width(), CV_8UC3, img.bits(), static_cast<size_t>
+                    (img.bytesPerLine()));
+
+	cv::Mat bgr;
+	cv::cvtColor(rgb, bgr, CV_RGB2BGR);	// Deep-copies into BGR order.
+	return bgr;
 }
 
 /* Runs face recognition on the current image and writes the recognised names,
