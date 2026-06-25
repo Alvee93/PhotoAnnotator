@@ -4,7 +4,7 @@ using namespace std;
 
 // Google API key. The "_api_key_" placeholder must be replaced with a real
 // key.
-QString api_key = "_api_key_";
+QString gmap_api_key = "_gmap_api_key_";
 
 /** @brief Construct the GmapClass object with the given parent. */
 GmapClass::GmapClass(QObject *parent) : QObject(parent)
@@ -52,7 +52,7 @@ QString GmapClass::getAddress(double map_lat, double map_long)
     QNetworkRequest req( QUrl( QString("https://maps.googleapis.com/maps/api/geocode/json?latlng="
                                        + QString::fromStdString(m_lat) + "," + QString::fromStdString(m_long)
                                        +"&result_type=administrative_area_level_2"
-                                        "&key=" + api_key)));
+                                        "&key=" + gmap_api_key)));
     QNetworkReply *addr_reply = mgr.get(req);
     eventLoop.exec(); // blocks stack until "finished()" has been called
 

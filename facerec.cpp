@@ -1,5 +1,10 @@
 #include "facerec.h"
 
+// Size each detected face is scaled to before recognition.
+// Must match the dimensions used to train faces.yml.
+static const int img_width = 200;
+static const int img_height = 200;
+
 // Shared recognizer state. `model` is the LBPH face recognizer (loaded from
 // faces.yml on each call); `pred_image` holds the most recently annotated image
 // so it can be retrieved separately via predictedImage().
@@ -29,7 +34,7 @@ vector<QString> FaceRec::predictFaces(Mat pic)
 
     // Absolute path to the Haar cascade. This is machine-specific and must point
     // at a valid haarcascade_frontalface_alt.xml on the build/run machine.
-    string classifier = "D:\\Softs\\OpenCV\\opencv24136\\opencv\\sources\\data"
+    string classifier = "D:\\Software\\OpenCV_Installed\\opencv\\sources\\data"
                         "\\haarcascades\\haarcascade_frontalface_alt.xml";
 
 

@@ -4,7 +4,7 @@
 
 // Weatherbit API key. The "_api_key_" placeholder must be replaced with a real
 // key for weather lookups to succeed.
-QString api_key = "_api_key_";
+QString weather_api_key = "_weather_api_key_";
 
 /** @brief Construct the WeatherClass object with the given parent. */
 WeatherClass::WeatherClass(QObject *parent) : QObject(parent)
@@ -46,7 +46,7 @@ QString WeatherClass::getWeather(double map_lat, double map_long, string p_date)
                                        "lat=" + QString::number(map_lat) + "&lon=" + QString::number(map_long) +
                                        "&start_date=" + QString::fromStdString(convDate_start) +
                                        "&end_date=" + QString::fromStdString(convDate_end) +
-                                       "&key=" + api_key)));
+                                       "&key=" + weather_api_key)));
 
     QNetworkReply *reply_weather = mgr_weather.get(req);
 
