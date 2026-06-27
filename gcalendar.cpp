@@ -132,6 +132,7 @@ void GCalendar::getAccessToken()
  */
 QString GCalendar::getEvent(QString date)
 {
+    // Validate if date is present.
     if(date == "N/A" || date.isEmpty())
     {
         return "N/A";

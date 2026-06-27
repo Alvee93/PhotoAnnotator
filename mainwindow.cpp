@@ -369,9 +369,9 @@ void MainWindow::extract_exif(QString imgPath)
     fclose(fp);
 
     easyexif::EXIFInfo result;
-    int code = result.parseFrom(buf, fsize);
+    int exif_returned_code = result.parseFrom(buf, fsize);
     delete[] buf;
-    if (code) {
+    if (exif_returned_code) {
         qDebug() << "Error parsing Exif data.";
       }
 
@@ -413,24 +413,26 @@ void MainWindow::extract_exif(QString imgPath)
     QString lens_make = result.LensInfo.Make.c_str();
     QString lens_model = result.LensInfo.Model.c_str();
 
-    //daylight status
-    QString daylight_status = dl_obj.getDayLight(latitude, longitude, o_datetime.toLocal8Bit().constData());
-
-    //weather status
-    QString weather_status = weather_obj.getWeather(latitude, longitude, o_datetime.toLocal8Bit().constData());
-
-    QString location;
-    if(latitude != 0 || longitude != 0) location = gmap_obj.getAddress(latitude, longitude);
-    else location = QString("N/A");
-
+    //daylight status; parse when the exif data was extracted.
+    QString daylight_status = QString("N/A");
+    QString weather_status = QString("N/A");
+    QString location = QString("N/A");
     QString person_tags = QString("N/A");
-    QString event = "N/A";
+    QString event = QString("N/A");
+    if (exif_returned_code != 0) {
+        daylight_status = dl_obj.getDayLight(latitude, longitude, o_datetime.toLocal8Bit().constData());
+        weather_status = weather_obj.getWeather(latitude, longitude, o_datetime.toLocal8Bit().constData());
+        location = gmap_obj.getAddress(latitude, longitude);
 
-    db.addImg(imgPath, make, model, software, bps, width, height, description,
-              orientation, copyright, datetime, o_datetime, d_datetime, subsecond,
-              exposure, f_stop, iso, s_distance, e_bias, flash, metering_mode, focal_length,
-              focal_length_35mm, latitude, longitude, altitude, min_focal_length, max_focal_length,
-              min_f_stop, max_f_stop, lens_make, lens_model, daylight_status, weather_status, location, person_tags, event);
+        // Add to database.
+        db.addImg(imgPath, make, model, software, bps, width, height, description,
+                  orientation, copyright, datetime, o_datetime, d_datetime, subsecond,
+                  exposure, f_stop, iso, s_distance, e_bias, flash, metering_mode, focal_length,
+                  focal_length_35mm, latitude, longitude, altitude, min_focal_length, max_focal_length,
+                  min_f_stop, max_f_stop, lens_make, lens_model, daylight_status, weather_status, location, person_tags, event);
+    }
+
+
 
     ui->textEdit_daylight->setText(daylight_status);
     ui->textEdit_weather->setText(weather_status);
