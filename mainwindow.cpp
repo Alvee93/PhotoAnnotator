@@ -388,8 +388,13 @@ void MainWindow::extract_exif(QString imgPath)
     QString o_datetime = result.DateTimeOriginal.c_str();
     QString d_datetime = result.DateTimeDigitized.c_str();
     QString subsecond = result.SubSecTimeOriginal.c_str();
+
     // Store exposure as the shutter-speed denominator (e.g. 0.004s -> 250 for "1/250s").
-    int exposure = 1.0 / result.ExposureTime;
+    // Avoid undefined behavior.
+    int exposure = 0;
+    if (result.ExposureTime > 1e-9) {
+       exposure = static_cast<int> (1.0 / result.ExposureTime);
+    }
     double f_stop = result.FNumber;
     int iso = result.ISOSpeedRatings;
     double s_distance = result.SubjectDistance;
