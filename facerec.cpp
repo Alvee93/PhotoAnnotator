@@ -55,6 +55,14 @@ vector<QString> FaceRec::predictFaces(Mat pic)
     //Mat faces;
     face_cascade.detectMultiScale(graySacleFrame, faces, 1.1, 3, 0, cv::Size(90, 90));
 
+    // Check if the trained model exists.
+    QString model_filename = "faces.yml";
+    if (QFile::exists(model_filename) == false) {
+
+        // The file does not exist.
+        return {};
+    }
+
     // Load the trained model, then (re)attach the label->name mapping and write
     // it back so the names are persisted into faces.yml.
     model->load("faces.yml");

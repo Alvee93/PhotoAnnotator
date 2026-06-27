@@ -11,6 +11,7 @@
 #include <opencv2/imgproc/imgproc.hpp>
 #include <QImage>
 #include <QString>
+#include <QFile>
 
 using namespace std;
 using namespace cv;
