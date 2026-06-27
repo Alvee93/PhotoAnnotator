@@ -19,6 +19,14 @@ DayLightClass::DayLightClass(QObject *parent) : QObject(parent)
  */
 QString DayLightClass::getDayLight(double map_lat, double map_long, string p_date)
 {
+    // Mandatory validation.
+    // A valid EXIF timestamp is "YYYY:MM:DD HH:MM:SS" 19 characters and the
+    // map_lat/map_long is not zero. Return "N/A" for those cases.
+    if (map_lat == 0 || map_long == 0 || p_date.length() < 19) {
+        return "N/A";
+    }
+
+
     // Normalise the EXIF timestamp, then split out the date (for the API query)
     // and the capture hour (bucketed into a phase once the sun times are known).
     string convDate = convertDate(p_date);

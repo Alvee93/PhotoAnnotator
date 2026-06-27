@@ -23,6 +23,13 @@ WeatherClass::WeatherClass(QObject *parent) : QObject(parent)
  */
 QString WeatherClass::getWeather(double map_lat, double map_long, string p_date)
 {
+    // Mandatory validation.
+    // A valid EXIF timestamp is "YYYY:MM:DD HH:MM:SS" 19 characters and the
+    // map_lat/map_long is not zero. Return "N/A" for those cases.
+    if (map_lat == 0 || map_long == 0 || p_date.length() < 19) {
+        return "N/A";
+    }
+
     // This string will contain weather info
     QString weather_qStr;
 

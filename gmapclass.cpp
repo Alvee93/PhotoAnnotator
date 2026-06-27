@@ -21,6 +21,12 @@ GmapClass::GmapClass(QObject *parent) : QObject(parent)
  */
 QString GmapClass::getAddress(double map_lat, double map_long)
 {
+    // Mandatory validation.
+    // A valid map_lat/map_long is not zero. Return "N/A" for those cases.
+    if (map_lat == 0 || map_long == 0) {
+        return "N/A";
+    }
+
     // Format the coordinates with 15 fixed decimals so no precision is lost in
     // the URL (QString::number / default stream formatting would round them).
     ostringstream streamObj1;
