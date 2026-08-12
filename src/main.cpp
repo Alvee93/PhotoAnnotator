@@ -1,4 +1,4 @@
-#include "mainwindow.h"
+#include "ui/MainWindow.h"
 
 #include <QApplication>
 
@@ -14,8 +14,8 @@ int main(int argc, char *argv[])
     // constructed; setting it afterwards has no effect.
     QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 
-    QApplication a(argc, argv);
-    MainWindow w;
-    w.show();
-    return a.exec();
+    QApplication app(argc, argv);
+    pa::ui::MainWindow window;
+    window.show();
+    return app.exec();
 }
